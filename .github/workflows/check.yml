@@ -1,0 +1,25 @@
+name: check
+on:
+  push:
+  pull_request:
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: photos.json ve görselleri doğrula
+        run: |
+          python3 - <<'PY'
+          import json, os, sys
+          data = json.load(open("photos.json", encoding="utf-8"))
+          items = data if isinstance(data, list) else data.get("photos", [])
+          bad = []
+          for i, p in enumerate(items):
+              if "file" not in p and "src" not in p:
+                  bad.append(f"#{i+1}: 'file' alanı yok")
+              elif "file" in p and not os.path.isfile(os.path.join("photos", p["file"])):
+                  bad.append(f"#{i+1}: photos/{p['file']} bulunamadı")
+          for b in bad: print("HATA", b)
+          print(f"{len(items)} kayıt kontrol edildi")
+          sys.exit(1 if bad else 0)
+          PY
